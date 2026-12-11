@@ -1,0 +1,138 @@
+<section class="board">
+  <header class="board-header">
+    <a routerLink="/boards">← Boards</a>
+    @if (board(); as board) {
+      @if (isOwner()) {
+        <input
+          class="title-input"
+          aria-label="Board name"
+          maxlength="100"
+          [value]="board.name"
+          (change)="renameBoard($event, board)"
+        />
+      } @else {
+        <h1>{{ board.name }}</h1>
+      }
+      <span class="spacer"></span>
+      <button
+        type="button"
+        class="secondary"
+        [attr.aria-expanded]="showMembers()"
+        (click)="showMembers.set(!showMembers())"
+      >
+        Members ({{ members().length }})
+      </button>
+      @if (isOwner()) {
+        <app-confirm-button
+          label="Delete board"
+          confirmLabel="Delete everything?"
+          (confirmed)="deleteBoard(board)"
+        />
+      }
+    }
+  </header>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (showMembers()) {
+    <app-members-panel
+      [members]="members()"
+      [currentUserId]="userId()"
+      (added)="addMember($event)"
+      (removed)="removeMember($event)"
+    />
+  }
+
+  @if (board(); as board) {
+    <div class="lanes">
+      <div
+        class="columns"
+        cdkDropList
+        cdkDropListOrientation="horizontal"
+        [cdkDropListData]="board.columns"
+        (cdkDropListDropped)="dropColumn($event)"
+      >
+        @for (column of board.columns; track column.id) {
+          <section class="column" cdkDrag [attr.aria-label]="column.name">
+            <header class="column-header">
+              <span class="grip" cdkDragHandle title="Drag to reorder" aria-hidden="true">⠿</span>
+              <input
+                class="column-name"
+                aria-label="Column name"
+                maxlength="50"
+                [value]="column.name"
+                (change)="renameColumn($event, column)"
+              />
+              <span class="muted">{{ column.tasks.length }}</span>
+              <app-confirm-button
+                label="✕"
+                confirmLabel="Delete?"
+                ariaLabel="Delete column and its tasks"
+                (confirmed)="deleteColumn(column)"
+              />
+            </header>
+
+            <ul
+              class="tasks"
+              cdkDropList
+              [id]="'column-' + column.id"
+              [cdkDropListData]="column"
+              [cdkDropListConnectedTo]="taskListIds()"
+              (cdkDropListDropped)="dropTask($event)"
+            >
+              @for (task of column.tasks; track task.id) {
+                <li cdkDrag [cdkDragData]="task" [cdkDragStartDelay]="{ touch: 150, mouse: 0 }">
+                  <button type="button" class="task-card" (click)="selectedTaskId.set(task.id)">
+                    <span>{{ task.title }}</span>
+                    <span class="task-meta">
+                      <span class="badge" [attr.data-priority]="task.priority">{{
+                        task.priority
+                      }}</span>
+                      @if (task.dueDate) {
+                        <span class="muted">Due {{ task.dueDate | date: 'MMM d' }}</span>
+                      }
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+
+            <form (submit)="addTask($event, column)">
+              <input
+                name="title"
+                maxlength="200"
+                placeholder="+ Add a task"
+                aria-label="New task title"
+              />
+            </form>
+          </section>
+        }
+      </div>
+
+      <form class="column new-column" (submit)="addColumn($event, board)">
+        <input
+          name="name"
+          maxlength="50"
+          placeholder="+ Add a column"
+          aria-label="New column name"
+        />
+      </form>
+    </div>
+
+    @if (selectedTask(); as task) {
+      <app-task-dialog
+        [task]="task"
+        [columns]="board.columns"
+        [currentUserId]="userId()"
+        [isOwner]="isOwner()"
+        (saved)="saveTask(task, $event)"
+        (deleted)="deleteTask(task)"
+        (closed)="selectedTaskId.set(null)"
+      />
+    }
+  } @else if (!error()) {
+    <p class="muted">Loading board…</p>
+  }
+</section>

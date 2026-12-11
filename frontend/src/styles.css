@@ -1,1 +1,220 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f7f9, #14161a);
+  --surface: light-dark(#ffffff, #1f232a);
+  --surface-alt: light-dark(#eceef2, #191c22);
+  --text: light-dark(#1b1f27, #e8eaee);
+  --muted: light-dark(#5d6675, #9aa3b2);
+  --border: light-dark(#d5d9e0, #333a45);
+  --accent: light-dark(#3355d1, #7b97ff);
+  --accent-text: light-dark(#ffffff, #10131a);
+  --danger: light-dark(#b3261e, #ff8a80);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    15px/1.45 system-ui,
+    sans-serif;
+}
+
+main {
+  padding: 1.25rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+h2 {
+  font-size: 1.05rem;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.45rem 0.6rem;
+}
+
+button {
+  font: inherit;
+  background: var(--accent);
+  color: var(--accent-text);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0.45rem 0.8rem;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+}
+
+button.secondary,
+button.danger {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+button.danger {
+  color: var(--danger);
+  white-space: nowrap;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.card {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 1.25rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.auth-card {
+  max-width: 22rem;
+  margin: 3rem auto;
+}
+
+.page {
+  max-width: 56rem;
+  margin: 0 auto;
+}
+
+.board-grid {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.board-link {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.new-board {
+  max-width: 26rem;
+  margin-top: 1.5rem;
+}
+
+.badge {
+  font-size: 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.05rem 0.5rem;
+}
+
+.badge[data-priority='HIGH'] {
+  color: var(--danger);
+  border-color: currentColor;
+}
+
+.members {
+  max-width: 30rem;
+  margin-bottom: 1rem;
+}
+
+.members ul,
+.comments {
+  list-style: none;
+  padding: 0;
+}
+
+.members li,
+.comments li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+}
+
+.members .muted,
+.comments .muted {
+  margin-left: 0.5rem;
+}
+
+.comments p {
+  margin: 0.2rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+dialog.card {
+  width: min(34rem, calc(100vw - 2rem));
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.row,
+.actions,
+.inline-form {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.row label {
+  flex: 1;
+}

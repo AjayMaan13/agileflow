@@ -1,0 +1,41 @@
+<section class="page">
+  <h1>Your boards</h1>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (boards(); as list) {
+    @if (list.length) {
+      <ul class="board-grid">
+        @for (board of list; track board.id) {
+          <li>
+            <a class="card board-link" [routerLink]="['/boards', board.id]">
+              <strong>{{ board.name }}</strong>
+              @if (board.description) {
+                <span class="muted">{{ board.description }}</span>
+              }
+            </a>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="muted">No boards yet. Create your first one below.</p>
+    }
+  } @else if (!error()) {
+    <p class="muted">Loading boards…</p>
+  }
+
+  <form class="card new-board" [formGroup]="form" (ngSubmit)="create()">
+    <h2>New board</h2>
+    <label>
+      Board name
+      <input formControlName="name" maxlength="100" />
+    </label>
+    <label>
+      Description (optional)
+      <input formControlName="description" maxlength="1000" />
+    </label>
+    <button type="submit">Create board</button>
+  </form>
+</section>

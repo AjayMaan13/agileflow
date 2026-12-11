@@ -1,6 +1,12 @@
-<main>
-  <h1>AgileFlow</h1>
-  <p>Kanban task management. Boards are coming soon.</p>
-</main>
+<header class="topbar">
+  <a class="brand" routerLink="/">AgileFlow</a>
+  <span class="spacer"></span>
+  @if (auth.user(); as user) {
+    <span class="muted">{{ user.name }}</span>
+    <button type="button" class="secondary" (click)="signOut()">Sign out</button>
+  }
+</header>
 
-<router-outlet />
+<main>
+  <router-outlet />
+</main>

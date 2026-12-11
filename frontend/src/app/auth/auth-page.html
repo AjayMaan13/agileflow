@@ -1,0 +1,41 @@
+<section class="card auth-card">
+  <h1>{{ registering() ? 'Create your account' : 'Sign in' }}</h1>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (registering()) {
+      <label>
+        Name
+        <input formControlName="name" autocomplete="name" maxlength="100" />
+      </label>
+    }
+    <label>
+      Email
+      <input formControlName="email" type="email" autocomplete="email" maxlength="254" />
+    </label>
+    <label>
+      Password
+      <input
+        formControlName="password"
+        type="password"
+        maxlength="72"
+        [autocomplete]="registering() ? 'new-password' : 'current-password'"
+      />
+    </label>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <button type="submit" [disabled]="busy()">
+      {{ registering() ? 'Create account' : 'Sign in' }}
+    </button>
+  </form>
+
+  <p>
+    @if (registering()) {
+      Already have an account? <a routerLink="/login">Sign in</a>
+    } @else {
+      New here? <a routerLink="/register">Create an account</a>
+    }
+  </p>
+</section>

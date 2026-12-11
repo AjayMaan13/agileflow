@@ -1,0 +1,77 @@
+<dialog #dialog class="card" aria-label="Task details" (close)="closed.emit()">
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <label>
+      Title
+      <input formControlName="title" maxlength="200" />
+    </label>
+    <label>
+      Description
+      <textarea formControlName="description" rows="4" maxlength="5000"></textarea>
+    </label>
+    <div class="row">
+      <label>
+        Column
+        <select formControlName="columnId">
+          @for (column of columns(); track column.id) {
+            <option [ngValue]="column.id">{{ column.name }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Priority
+        <select formControlName="priority">
+          @for (priority of priorities; track priority) {
+            <option [value]="priority">{{ priority }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Due date
+        <input formControlName="dueDate" type="date" />
+      </label>
+    </div>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="actions">
+      <app-confirm-button label="Delete task" (confirmed)="deleted.emit()" />
+      <span class="spacer"></span>
+      <button type="button" class="secondary" (click)="closed.emit()">Cancel</button>
+      <button type="submit">Save</button>
+    </div>
+  </form>
+
+  <h2>Comments</h2>
+  <ul class="comments">
+    @for (comment of comments(); track comment.id) {
+      <li>
+        <div>
+          <strong>{{ comment.authorName }}</strong>
+          <span class="muted">{{ comment.createdAt | date: 'medium' }}</span>
+          <p>{{ comment.body }}</p>
+        </div>
+        @if (comment.authorId === currentUserId() || isOwner()) {
+          <app-confirm-button
+            label="✕"
+            ariaLabel="Delete comment"
+            (confirmed)="deleteComment(comment.id)"
+          />
+        }
+      </li>
+    } @empty {
+      <li class="muted">No comments yet.</li>
+    }
+  </ul>
+  <form class="inline-form" (submit)="addComment($event)">
+    <textarea
+      name="body"
+      rows="2"
+      maxlength="2000"
+      aria-label="New comment"
+      placeholder="Write a comment"
+    ></textarea>
+    <button type="submit">Comment</button>
+  </form>
+</dialog>

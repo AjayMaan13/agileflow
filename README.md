@@ -28,10 +28,22 @@ Start the web app on http://localhost:4200:
 cd frontend && npm ci && npm start
 ```
 
+Then open http://localhost:4200 and create an account. The dev server forwards `/api` to
+the API ([frontend/proxy.conf.json](frontend/proxy.conf.json)), so no CORS setup is needed.
+
 Health check: http://localhost:8080/actuator/health
 
 If port 5432 is taken, set `DB_PORT` (for example `export DB_PORT=5434`) in both the
 Docker and API terminals.
+
+## Using the app
+
+- Drag cards within or between columns, and drag a column by its ⠿ handle.
+- Click a card to edit it or comment. Its Column picker moves it without dragging.
+- Board owners can rename or delete the board and manage members by email.
+- Delete buttons ask for a second click.
+
+The web app keeps the token in the browser's localStorage so a reload stays signed in.
 
 ## API
 

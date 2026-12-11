@@ -1,10 +1,18 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import { AuthService } from './core/auth.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, RouterLink],
   templateUrl: './app.html',
-  styleUrl: './app.css'
 })
-export class App {}
+export class App {
+  private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
+
+  protected signOut(): void {
+    this.auth.logout();
+    this.router.navigateByUrl('/login');
+  }
+}
