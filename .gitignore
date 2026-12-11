@@ -1,0 +1,6 @@
+.DS_Store
+.env
+.claude/
+
+# Backend (frontend has its own .gitignore)
+target/
