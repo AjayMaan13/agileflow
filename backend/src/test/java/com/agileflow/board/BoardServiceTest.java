@@ -1,5 +1,6 @@
 package com.agileflow.board;
 
+import com.agileflow.common.UnauthorizedException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
@@ -172,5 +173,35 @@ class BoardServiceTest {
         BoardColumn column = new BoardColumn(board, name, position);
         ReflectionTestUtils.setField(column, "id", id);
         return column;
+    }
+
+    @Test
+    void ownerDeletesTheBoard() {
+        Board board = board(1L);
+        when(boards.findByIdForUpdate(1L)).thenReturn(Optional.of(board));
+
+        service.delete(1L, USER);
+
+        verify(access).requireOwner(1L, USER);
+        verify(boards).delete(board);
+    }
+
+    @Test
+    void nonOwnerCannotDeleteTheBoard() {
+        Board board = board(1L);
+        when(boards.findByIdForUpdate(1L)).thenReturn(Optional.of(board));
+        doThrow(new ForbiddenException("Only the board owner can do that")).when(access).requireOwner(1L, USER);
+
+        assertThatThrownBy(() -> service.delete(1L, USER)).isInstanceOf(ForbiddenException.class);
+        verify(boards, never()).delete(any(Board.class));
+    }
+
+    @Test
+    void createFailsForAUserWhoNoLongerExists() {
+        when(users.findById(USER)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.create(new BoardRequest("Roadmap", null), USER))
+                .isInstanceOf(UnauthorizedException.class);
+        verify(boards, never()).save(any());
     }
 }

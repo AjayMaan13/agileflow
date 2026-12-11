@@ -26,4 +26,14 @@ final class TestUsers {
                 .andReturn().getResponse().getContentAsString();
         return new TestUser(JsonPath.read(body, "$.user.id"), email, JsonPath.read(body, "$.token"));
     }
+
+    static TestUser register(ApiClient api) throws Exception {
+        String email = "user-" + UUID.randomUUID() + "@example.com";
+        ApiClient.Response response = api.post("/api/auth/register",
+                "{\"email\":\"" + email + "\",\"name\":\"Test\",\"password\":\"test-password-1\"}");
+        if (response.status() != 201) {
+            throw new AssertionError("Registration failed with " + response.status() + ": " + response.body());
+        }
+        return new TestUser(response.json("$.user.id"), email, response.json("$.token"));
+    }
 }

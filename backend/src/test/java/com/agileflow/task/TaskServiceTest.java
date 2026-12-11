@@ -180,4 +180,67 @@ class TaskServiceTest {
         ReflectionTestUtils.setField(task, "id", id);
         return task;
     }
+
+    @Test
+    void getReturnsATaskToAMember() {
+        when(tasks.findBoardId(100L)).thenReturn(Optional.of(1L));
+        when(tasks.findById(100L)).thenReturn(Optional.of(first));
+
+        assertThat(service.get(100L, USER).title()).isEqualTo("Task 100");
+        verify(access).requireMember(1L, USER, "Task", 100L);
+    }
+
+    @Test
+    void updateChangesTheFields() {
+        givenTaskOnBoard(first);
+        when(tasks.saveAndFlush(first)).thenReturn(first);
+
+        TaskResponse response = service.update(100L,
+                new TaskRequest("Renamed", "Details", Priority.HIGH, java.time.LocalDate.of(2026, 12, 20)), USER);
+
+        assertThat(response.title()).isEqualTo("Renamed");
+        assertThat(response.priority()).isEqualTo(Priority.HIGH);
+        assertThat(response.dueDate()).hasToString("2026-12-20");
+    }
+
+    @Test
+    void updateWithoutAPriorityFallsBackToMedium() {
+        givenTaskOnBoard(first);
+        when(tasks.saveAndFlush(first)).thenReturn(first);
+
+        TaskResponse response = service.update(100L, new TaskRequest("Same", null, null, null), USER);
+
+        assertThat(response.priority()).isEqualTo(Priority.MEDIUM);
+    }
+
+    @Test
+    void createInAnUnknownColumnFails() {
+        when(columns.findBoardId(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.create(99L, new TaskRequest("x", null, null, null), USER))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Column 99 not found");
+        verify(tasks, never()).save(any());
+    }
+
+    @Test
+    void nonMemberCannotCreateATask() {
+        when(columns.findBoardId(10L)).thenReturn(Optional.of(1L));
+        when(boards.findByIdForUpdate(1L)).thenReturn(Optional.of(board));
+        doThrow(new NotFoundException("Column", 10L)).when(access).requireMember(1L, USER, "Column", 10L);
+
+        assertThatThrownBy(() -> service.create(10L, new TaskRequest("x", null, null, null), USER))
+                .isInstanceOf(NotFoundException.class);
+        verify(tasks, never()).save(any());
+    }
+
+    @Test
+    void movingToAMissingColumnFails() {
+        givenTaskOnBoard(first);
+        when(columns.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.move(100L, new MoveTaskRequest(99L, 0), USER))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Column 99 not found");
+    }
 }

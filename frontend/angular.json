@@ -68,7 +68,20 @@
           }
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "coverageReporters": [
+              "text-summary",
+              "json-summary",
+              "html"
+            ],
+            "coverageThresholds": {
+              "statements": 85,
+              "branches": 80,
+              "functions": 80,
+              "lines": 85
+            }
+          }
         }
       }
     }

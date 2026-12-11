@@ -98,6 +98,15 @@ Backend tests need Docker running. They start their own throwaway PostgreSQL.
 cd backend && ./mvnw verify
 ```
 
+This runs the unit tests (Mockito, no database) and the API tests (real PostgreSQL,
+including simultaneous requests and long random sequences of changes), then writes a
+coverage report to `backend/target/site/jacoco/index.html`. The build fails if line
+coverage drops below 90%.
+
 ```bash
-cd frontend && npm test -- --watch=false
+cd frontend && npm test -- --watch=false --coverage
 ```
+
+The frontend report is in `frontend/coverage/agileflow-frontend/index.html`, and the
+build fails if coverage drops below the limits in `frontend/angular.json`. CI runs both
+suites, shows the coverage in the run summary and keeps the full reports as artifacts.

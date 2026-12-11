@@ -1,5 +1,6 @@
 package com.agileflow.column;
 
+import static org.mockito.Mockito.doThrow;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -119,5 +120,46 @@ class ColumnServiceTest {
         BoardColumn column = new BoardColumn(board, name, position);
         ReflectionTestUtils.setField(column, "id", id);
         return column;
+    }
+
+    @Test
+    void renameChangesTheName() {
+        when(columns.findBoardId(10L)).thenReturn(Optional.of(1L));
+        when(boards.findByIdForUpdate(1L)).thenReturn(Optional.of(board));
+        when(columns.findById(10L)).thenReturn(Optional.of(first));
+
+        ColumnResponse response = service.rename(10L, new ColumnRequest("Backlog"), USER);
+
+        assertThat(response.name()).isEqualTo("Backlog");
+        assertThat(first.getName()).isEqualTo("Backlog");
+    }
+
+    @Test
+    void nonMemberCannotMoveAColumn() {
+        when(columns.findBoardId(10L)).thenReturn(Optional.of(1L));
+        when(boards.findByIdForUpdate(1L)).thenReturn(Optional.of(board));
+        doThrow(new NotFoundException("Column", 10L)).when(access).requireMember(1L, USER, "Column", 10L);
+
+        assertThatThrownBy(() -> service.move(10L, new MoveColumnRequest(2), USER))
+                .isInstanceOf(NotFoundException.class);
+        verify(columns, never()).findById(any());
+    }
+
+    @Test
+    void nonMemberCannotAddAColumn() {
+        when(boards.findByIdForUpdate(1L)).thenReturn(Optional.of(board));
+        doThrow(new NotFoundException("Board", 1L)).when(access).requireMember(1L, USER);
+
+        assertThatThrownBy(() -> service.create(1L, new ColumnRequest("Review"), USER))
+                .isInstanceOf(NotFoundException.class);
+        verify(columns, never()).save(any());
+    }
+
+    @Test
+    void deleteUnknownColumnFails() {
+        when(columns.findBoardId(9L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.delete(9L, USER)).isInstanceOf(NotFoundException.class);
+        verify(columns, never()).delete(any());
     }
 }

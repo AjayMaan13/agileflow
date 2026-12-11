@@ -3,6 +3,7 @@ package com.agileflow.member;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -48,7 +49,7 @@ class MemberServiceTest {
         board = new Board("Board", null);
         other = new User("bob@example.com", "Bob", "hash");
         ReflectionTestUtils.setField(other, "id", OTHER);
-        when(boards.findByIdForUpdate(10L)).thenReturn(Optional.of(board));
+        lenient().when(boards.findByIdForUpdate(10L)).thenReturn(Optional.of(board));
     }
 
     @Test
@@ -109,6 +110,23 @@ class MemberServiceTest {
                 .thenReturn(Optional.of(new BoardMember(board, other, Role.OWNER)));
 
         assertThatThrownBy(() -> service.remove(10L, OWNER, OWNER)).isInstanceOf(InvalidRequestException.class);
+        verify(members, never()).delete(any(BoardMember.class));
+    }
+
+    @Test
+    void listShowsTheMembersToAMember() {
+        when(members.findByBoardIdWithUsers(10L))
+                .thenReturn(java.util.List.of(new BoardMember(board, other, Role.MEMBER)));
+
+        assertThat(service.list(10L, OWNER)).extracting(MemberResponse::email).containsExactly("bob@example.com");
+        verify(access).requireMember(10L, OWNER);
+    }
+
+    @Test
+    void removingSomeoneNotOnTheBoardFails() {
+        when(members.findByBoardIdAndUserId(10L, OTHER)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.remove(10L, OWNER, OTHER)).isInstanceOf(NotFoundException.class);
         verify(members, never()).delete(any(BoardMember.class));
     }
 }

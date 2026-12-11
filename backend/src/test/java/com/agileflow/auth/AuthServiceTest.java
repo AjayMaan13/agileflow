@@ -128,4 +128,26 @@ class AuthServiceTest {
         ReflectionTestUtils.setField(user, "id", 1L);
         return user;
     }
+
+    @Test
+    void meReturnsTheSignedInUser() {
+        when(users.findById(1L)).thenReturn(Optional.of(existingUser()));
+
+        assertThat(service.me(1L).email()).isEqualTo("ada@example.com");
+    }
+
+    @Test
+    void meFailsWhenTheUserWasDeleted() {
+        when(users.findById(1L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.me(1L)).isInstanceOf(UnauthorizedException.class);
+    }
+
+    @Test
+    void loginRejectsAPasswordOverTheBcryptByteLimit() {
+        when(users.findByEmail("ada@example.com")).thenReturn(Optional.of(existingUser()));
+
+        assertThatThrownBy(() -> service.login(new LoginRequest("ada@example.com", "é".repeat(42))))
+                .isInstanceOf(UnauthorizedException.class);
+    }
 }
