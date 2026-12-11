@@ -10,6 +10,12 @@ spring:
     hibernate:
       ddl-auto: validate
 
+agileflow:
+  jwt:
+    # At least 32 characters. Left empty, a random key is generated at each start.
+    secret: ${JWT_SECRET:}
+    expires-in: 8h
+
 management:
   endpoints:
     web:

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.agileflow.board.Board;
 import com.agileflow.board.BoardRepository;
 import com.agileflow.common.NotFoundException;
+import com.agileflow.member.BoardAccess;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -24,10 +25,14 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 class ColumnServiceTest {
 
+    private static final Long USER = 7L;
+
     @Mock
     private BoardRepository boards;
     @Mock
     private BoardColumnRepository columns;
+    @Mock
+    private BoardAccess access;
     @InjectMocks
     private ColumnService service;
 
@@ -51,7 +56,7 @@ class ColumnServiceTest {
         when(columns.findByBoardIdOrderByPosition(1L)).thenReturn(List.of(first, second, third));
         when(columns.save(any(BoardColumn.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        ColumnResponse response = service.create(1L, new ColumnRequest("Review"));
+        ColumnResponse response = service.create(1L, new ColumnRequest("Review"), USER);
 
         assertThat(response.position()).isEqualTo(3);
         assertThat(response.name()).isEqualTo("Review");
@@ -61,7 +66,7 @@ class ColumnServiceTest {
     void createOnUnknownBoardFails() {
         when(boards.findByIdForUpdate(9L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.create(9L, new ColumnRequest("Review")))
+        assertThatThrownBy(() -> service.create(9L, new ColumnRequest("Review"), USER))
                 .isInstanceOf(NotFoundException.class);
         verify(columns, never()).save(any());
     }
@@ -70,7 +75,7 @@ class ColumnServiceTest {
     void moveRenumbersTheOtherColumns() {
         givenColumnOnBoard(third);
 
-        service.move(12L, new MoveColumnRequest(0));
+        service.move(12L, new MoveColumnRequest(0), USER);
 
         assertThat(List.of(third, first, second)).extracting(BoardColumn::getPosition).containsExactly(0, 1, 2);
     }
@@ -79,7 +84,7 @@ class ColumnServiceTest {
     void movePastTheEndPlacesColumnLast() {
         givenColumnOnBoard(first);
 
-        ColumnResponse response = service.move(10L, new MoveColumnRequest(99));
+        ColumnResponse response = service.move(10L, new MoveColumnRequest(99), USER);
 
         assertThat(response.position()).isEqualTo(2);
     }
@@ -88,7 +93,7 @@ class ColumnServiceTest {
     void deleteClosesTheGap() {
         givenColumnOnBoard(first);
 
-        service.delete(10L);
+        service.delete(10L, USER);
 
         assertThat(List.of(second, third)).extracting(BoardColumn::getPosition).containsExactly(0, 1);
         verify(columns).delete(first);
@@ -98,7 +103,7 @@ class ColumnServiceTest {
     void renameUnknownColumnFails() {
         when(columns.findBoardId(9L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.rename(9L, new ColumnRequest("x")))
+        assertThatThrownBy(() -> service.rename(9L, new ColumnRequest("x"), USER))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Column 9 not found");
     }

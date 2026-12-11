@@ -35,9 +35,16 @@ Docker and API terminals.
 
 ## API
 
+Register or log in to get a token, then send it as `Authorization: Bearer <token>`.
+Tokens last 8 hours. Set `JWT_SECRET` (32 or more characters) to keep them valid across
+restarts; without it a random key is generated each start.
+
 | Method | Path | Does |
 | --- | --- | --- |
-| GET | `/api/boards` | List boards |
+| POST | `/api/auth/register` | Create an account and get a token |
+| POST | `/api/auth/login` | Get a token |
+| GET | `/api/auth/me` | The signed-in user |
+| GET | `/api/boards` | Boards you belong to |
 | POST | `/api/boards` | Create a board with To Do, In Progress and Done columns |
 | GET | `/api/boards/{id}` | Board with its columns and tasks |
 | PUT | `/api/boards/{id}` | Rename or describe a board |
@@ -51,12 +58,24 @@ Docker and API terminals.
 | PUT | `/api/tasks/{id}` | Edit a task |
 | PUT | `/api/tasks/{id}/position` | Move a task within or between columns |
 | DELETE | `/api/tasks/{id}` | Delete a task |
+| GET | `/api/boards/{id}/members` | List members |
+| POST | `/api/boards/{id}/members` | Add a registered user by email (owner) |
+| DELETE | `/api/boards/{id}/members/{userId}` | Remove a member (owner), or leave |
+| GET | `/api/tasks/{id}/comments` | List comments |
+| POST | `/api/tasks/{id}/comments` | Add a comment |
+| DELETE | `/api/comments/{id}` | Delete a comment (author or owner) |
 
-Positions start at 0. Errors come back as problem details (RFC 9457).
-There is no authentication yet, so don't expose the API publicly.
+Positions start at 0. Errors come back as problem details (RFC 9457); a missing or bad
+token gets a bare 401. Login attempts are not rate limited yet.
+
+### Permissions
+
+The user who creates a board owns it. Members can work with its columns, tasks and
+comments. Only the owner can rename or delete the board and manage members. Anyone
+outside a board gets 404, so board contents and ids are not revealed.
 
 ```bash
-curl -X POST http://localhost:8080/api/boards -H 'Content-Type: application/json' -d '{"name":"Roadmap"}'
+curl -X POST http://localhost:8080/api/auth/register -H 'Content-Type: application/json' -d '{"email":"you@example.com","name":"You","password":"choose-a-password"}'
 ```
 
 ## Tests

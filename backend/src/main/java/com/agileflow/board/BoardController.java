@@ -1,10 +1,13 @@
 package com.agileflow.board;
 
+import com.agileflow.auth.CurrentUser;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,29 +29,31 @@ public class BoardController {
     }
 
     @GetMapping
-    List<BoardResponse> list() {
-        return service.list();
+    List<BoardResponse> list(@AuthenticationPrincipal Jwt jwt) {
+        return service.list(CurrentUser.id(jwt));
     }
 
     @GetMapping("/{boardId}")
-    BoardDetailResponse get(@PathVariable Long boardId) {
-        return service.get(boardId);
+    BoardDetailResponse get(@PathVariable Long boardId, @AuthenticationPrincipal Jwt jwt) {
+        return service.get(boardId, CurrentUser.id(jwt));
     }
 
     @PostMapping
-    ResponseEntity<BoardResponse> create(@Valid @RequestBody BoardRequest request) {
-        BoardResponse board = service.create(request);
+    ResponseEntity<BoardResponse> create(@Valid @RequestBody BoardRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        BoardResponse board = service.create(request, CurrentUser.id(jwt));
         return ResponseEntity.created(URI.create("/api/boards/" + board.id())).body(board);
     }
 
     @PutMapping("/{boardId}")
-    BoardResponse update(@PathVariable Long boardId, @Valid @RequestBody BoardRequest request) {
-        return service.update(boardId, request);
+    BoardResponse update(@PathVariable Long boardId, @Valid @RequestBody BoardRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        return service.update(boardId, request, CurrentUser.id(jwt));
     }
 
     @DeleteMapping("/{boardId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@PathVariable Long boardId) {
-        service.delete(boardId);
+    void delete(@PathVariable Long boardId, @AuthenticationPrincipal Jwt jwt) {
+        service.delete(boardId, CurrentUser.id(jwt));
     }
 }
