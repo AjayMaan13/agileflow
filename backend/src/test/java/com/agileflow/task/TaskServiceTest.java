@@ -1,0 +1,153 @@
+package com.agileflow.task;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.agileflow.board.Board;
+import com.agileflow.board.BoardRepository;
+import com.agileflow.column.BoardColumn;
+import com.agileflow.column.BoardColumnRepository;
+import com.agileflow.common.InvalidRequestException;
+import com.agileflow.common.NotFoundException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+@ExtendWith(MockitoExtension.class)
+class TaskServiceTest {
+
+    @Mock
+    private BoardRepository boards;
+    @Mock
+    private BoardColumnRepository columns;
+    @Mock
+    private TaskRepository tasks;
+    @InjectMocks
+    private TaskService service;
+
+    private Board board;
+    private BoardColumn todo;
+    private BoardColumn done;
+    private Task first;
+    private Task second;
+
+    @BeforeEach
+    void setUp() {
+        board = board(1L);
+        todo = column(board, 10L);
+        done = column(board, 11L);
+        first = task(100L, todo, 0);
+        second = task(101L, todo, 1);
+    }
+
+    @Test
+    void createAppendsToTheColumnWithDefaultPriority() {
+        when(columns.findBoardId(10L)).thenReturn(Optional.of(1L));
+        when(boards.findByIdForUpdate(1L)).thenReturn(Optional.of(board));
+        when(columns.findById(10L)).thenReturn(Optional.of(todo));
+        when(tasks.findByBoardColumnIdOrderByPosition(10L)).thenReturn(List.of(first, second));
+        when(tasks.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TaskResponse response = service.create(10L, new TaskRequest("Write docs", null, null, null));
+
+        assertThat(response.position()).isEqualTo(2);
+        assertThat(response.priority()).isEqualTo(Priority.MEDIUM);
+    }
+
+    @Test
+    void moveWithinAColumnReorders() {
+        givenTaskOnBoard(second);
+        when(columns.findById(10L)).thenReturn(Optional.of(todo));
+        when(tasks.findByBoardColumnIdOrderByPosition(10L)).thenReturn(new ArrayList<>(List.of(first, second)));
+        when(tasks.saveAndFlush(second)).thenReturn(second);
+
+        service.move(101L, new MoveTaskRequest(10L, 0));
+
+        assertThat(second.getPosition()).isZero();
+        assertThat(first.getPosition()).isEqualTo(1);
+    }
+
+    @Test
+    void moveToAnotherColumnRenumbersBoth() {
+        Task shipped = task(102L, done, 0);
+        givenTaskOnBoard(first);
+        when(columns.findById(11L)).thenReturn(Optional.of(done));
+        when(tasks.findByBoardColumnIdOrderByPosition(10L)).thenReturn(new ArrayList<>(List.of(first, second)));
+        when(tasks.findByBoardColumnIdOrderByPosition(11L)).thenReturn(new ArrayList<>(List.of(shipped)));
+        when(tasks.saveAndFlush(first)).thenReturn(first);
+
+        TaskResponse response = service.move(100L, new MoveTaskRequest(11L, 1));
+
+        assertThat(response.columnId()).isEqualTo(11L);
+        assertThat(response.position()).isEqualTo(1);
+        assertThat(shipped.getPosition()).isZero();
+        assertThat(second.getPosition()).isZero();
+    }
+
+    @Test
+    void moveToAnotherBoardIsRejected() {
+        BoardColumn elsewhere = column(board(2L), 20L);
+        givenTaskOnBoard(first);
+        when(columns.findById(20L)).thenReturn(Optional.of(elsewhere));
+
+        assertThatThrownBy(() -> service.move(100L, new MoveTaskRequest(20L, 0)))
+                .isInstanceOf(InvalidRequestException.class);
+        assertThat(first.getBoardColumn()).isSameAs(todo);
+        verify(tasks, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void deleteClosesTheGap() {
+        givenTaskOnBoard(first);
+        when(tasks.findByBoardColumnIdOrderByPosition(10L)).thenReturn(new ArrayList<>(List.of(first, second)));
+
+        service.delete(100L);
+
+        assertThat(second.getPosition()).isZero();
+        verify(tasks).delete(first);
+    }
+
+    @Test
+    void updateUnknownTaskFails() {
+        when(tasks.findBoardId(9L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.update(9L, new TaskRequest("x", null, null, null)))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Task 9 not found");
+    }
+
+    private void givenTaskOnBoard(Task task) {
+        when(tasks.findBoardId(task.getId())).thenReturn(Optional.of(1L));
+        when(boards.findByIdForUpdate(1L)).thenReturn(Optional.of(board));
+        when(tasks.findById(task.getId())).thenReturn(Optional.of(task));
+    }
+
+    private static Board board(Long id) {
+        Board board = new Board("Board", null);
+        ReflectionTestUtils.setField(board, "id", id);
+        return board;
+    }
+
+    private static BoardColumn column(Board board, Long id) {
+        BoardColumn column = new BoardColumn(board, "Column", 0);
+        ReflectionTestUtils.setField(column, "id", id);
+        return column;
+    }
+
+    private static Task task(Long id, BoardColumn column, int position) {
+        Task task = new Task(column, "Task " + id, null, Priority.LOW, null, position);
+        ReflectionTestUtils.setField(task, "id", id);
+        return task;
+    }
+}
