@@ -19,7 +19,7 @@ COPY backend/mvnw backend/pom.xml ./
 RUN ./mvnw -B -q dependency:go-offline
 COPY backend/src src
 COPY --from=web /web/dist/agileflow-frontend/browser src/main/resources/static
-# The timestamp ends up in /actuator/info, which is how a deploy is recognised as new.
+# The build time shows up in /actuator/info.
 RUN ./mvnw -B -q package -DskipTests -Dproject.build.outputTimestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 # 3. Run it as a normal user, with the JVM sized for a small container.

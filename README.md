@@ -157,4 +157,5 @@ Render to deploy that exact commit, and waits until the new version reports heal
 | `DB_POOL_SIZE` | Database connections to keep. Defaults to 5. |
 
 `/actuator/health` checks the database too, and `/actuator/health/liveness` does not.
-`/actuator/info` shows when the running build was made.
+`/actuator/info` shows when the build was made and when the app started; the deploy
+step uses the start time to know the new version is up.

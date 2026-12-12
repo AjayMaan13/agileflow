@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Waits until the app at <url> is running a build made after <since> and reports healthy.
+# Waits until the app at <url> is a process started after <since> and reports healthy.
+# A redeploy of an identical image still starts a new process, so this works for any commit.
 # Usage: scripts/wait-for-deploy.sh <url> <since-epoch-seconds> [timeout-seconds]
 set -euo pipefail
 
@@ -10,12 +11,12 @@ url="${url%/}"
 deadline=$(( $(date +%s) + timeout ))
 
 while [ "$(date +%s)" -lt "$deadline" ]; do
-  built="$(curl -fsS -m 30 "$url/actuator/info" 2>/dev/null | sed -n 's/.*"time":"\([^"]*\)".*/\1/p' || true)"
-  if [ -n "$built" ]; then
-    built_epoch="$(date -u -d "$built" +%s 2>/dev/null || date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$built" +%s)"
-    if [ "$built_epoch" -ge "$since" ] \
+  started="$(curl -fsS -m 30 "$url/actuator/info" 2>/dev/null | sed -n 's/.*"started":"\([^"]*\)".*/\1/p' || true)"
+  if [ -n "$started" ]; then
+    started_epoch="$(date -u -d "$started" +%s 2>/dev/null || date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$started" +%s)"
+    if [ "$started_epoch" -ge "$since" ] \
       && curl -fsS -m 30 "$url/actuator/health" 2>/dev/null | grep -q '"status":"UP"'; then
-      echo "Live: build from $built is healthy, $(( $(date +%s) - since )) seconds after the deploy started."
+      echo "Live: the new version started at $started and is healthy, $(( $(date +%s) - since )) seconds after the deploy began."
       exit 0
     fi
   fi
