@@ -2,6 +2,16 @@
 
 A Kanban task-management web app: Angular frontend, Spring Boot REST API, PostgreSQL.
 
+![A board with three columns of task cards](docs/screenshots/board.png)
+
+| | |
+| --- | --- |
+| ![Sign in](docs/screenshots/login.png) | ![Board list](docs/screenshots/boards.png) |
+| ![A task with comments](docs/screenshots/task.png) | |
+
+23 API endpoints, 129 backend and 77 frontend tests, 99% backend line coverage. Every
+figure and how it was measured is in [docs/measurements.md](docs/measurements.md).
+
 ## Requirements
 
 - Java 21 or newer
@@ -111,6 +121,18 @@ cd frontend && npm test -- --watch=false --coverage
 The frontend report is in `frontend/coverage/agileflow-frontend/index.html`, and the
 build fails if coverage drops below the limits in `frontend/angular.json`. CI runs both
 suites, shows the coverage in the run summary and keeps the full reports as artifacts.
+
+## Load test
+
+```bash
+k6 run -e BASE_URL=http://localhost:8080 scripts/load-test.js
+```
+
+[scripts/load-test.js](scripts/load-test.js) registers one account, builds ten boards and
+has 20 simulated users read and edit them for a minute. Use a local database, because it
+fills it with data. On a container limited to 1 CPU and 512 MB it sustained about 100
+requests a second with no failures; see [docs/measurements.md](docs/measurements.md) for
+the full results and their limits.
 
 ## Deploy
 
