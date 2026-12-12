@@ -78,7 +78,8 @@ restarts; without it a random key is generated each start.
 | DELETE | `/api/comments/{id}` | Delete a comment (author or owner) |
 
 Positions start at 0. Errors come back as problem details (RFC 9457); a missing or bad
-token gets a bare 401. Login attempts are not rate limited yet.
+token gets a bare 401. Sign-in and registration are limited to 20 attempts a minute per
+client address (429 with a Retry-After header after that).
 
 ### Permissions
 
@@ -110,3 +111,50 @@ cd frontend && npm test -- --watch=false --coverage
 The frontend report is in `frontend/coverage/agileflow-frontend/index.html`, and the
 build fails if coverage drops below the limits in `frontend/angular.json`. CI runs both
 suites, shows the coverage in the run summary and keeps the full reports as artifacts.
+
+## Deploy
+
+The whole app ships as one Docker image: the Spring Boot API also serves the built
+Angular app, so there is a single service and no cross-origin setup. The image is built
+by the [Dockerfile](Dockerfile), and [render.yaml](render.yaml) describes the hosting on
+[Render](https://render.com): one web service plus one PostgreSQL database.
+
+Try the image locally. This builds it, starts it next to a throwaway PostgreSQL, and
+checks health, the web app, the API's locked doors and a real sign-up:
+
+```bash
+docker build -t agileflow . && scripts/smoke-test.sh agileflow
+```
+
+### Free plan limits
+
+`render.yaml` uses Render's free plans. A free web service sleeps after 15 minutes
+without traffic, so the first request afterwards is slow. A free database expires 30 days
+after it is created (14 more days of grace, then it is deleted with its data). Change
+the `plan:` lines before applying the blueprint if the data matters, and don't quote an
+uptime figure for a service that sleeps.
+
+### One-time setup
+
+1. Create a Render account and choose **New → Blueprint**. Connect this repository and
+   apply `render.yaml`. Check the plans it shows you.
+2. Open the new `agileflow` service on Render, copy its **Deploy Hook** URL (Settings) and
+   save it as the GitHub repository secret `RENDER_DEPLOY_HOOK_URL`.
+3. Save the service's address, for example `https://agileflow.onrender.com`, as the
+   GitHub repository variable `APP_URL`.
+
+After that, every push to `main` runs the tests, builds and smoke-tests the image, tells
+Render to deploy that exact commit, and waits until the new version reports healthy at
+`/actuator/health`. Until the secret and variable exist, the deploy step is skipped.
+
+### Settings
+
+| Variable | Meaning |
+| --- | --- |
+| `PORT` | Port to listen on. Hosts set this. Defaults to 8080. |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` | Database connection. `DB_URL` replaces all but the last two. |
+| `JWT_SECRET` | At least 32 characters. Render generates one. |
+| `DB_POOL_SIZE` | Database connections to keep. Defaults to 5. |
+
+`/actuator/health` checks the database too, and `/actuator/health/liveness` does not.
+`/actuator/info` shows when the running build was made.

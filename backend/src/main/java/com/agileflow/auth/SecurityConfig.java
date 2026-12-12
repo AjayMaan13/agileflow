@@ -29,7 +29,7 @@ import org.springframework.security.web.SecurityFilterChain;
  * they may touch is checked in the services, by BoardAccess.
  */
 @Configuration
-@EnableConfigurationProperties(JwtProperties.class)
+@EnableConfigurationProperties({JwtProperties.class, RateLimitProperties.class})
 public class SecurityConfig {
 
     static final String ISSUER = "agileflow";
@@ -45,8 +45,11 @@ public class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
-                        .requestMatchers("/actuator/health/**").permitAll()
-                        .anyRequest().authenticated())
+                        .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+                        .requestMatchers("/api/**").authenticated()
+                        // Everything else is the web app itself: its files and page routes.
+                        // The API stays locked, and no other actuator endpoint is exposed.
+                        .anyRequest().permitAll())
                 .oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()))
                 .build();
     }

@@ -8,15 +8,12 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.context.WebApplicationContext;
 
 /** What callers see for bad input, odd requests and edge cases. Needs Docker. */
-@SpringBootTest
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class ApiContractIntegrationTest {
 
     @Autowired

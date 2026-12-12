@@ -79,3 +79,39 @@ jobs:
         with:
           name: frontend-coverage
           path: frontend/coverage
+
+  # Builds the real image and runs it against a throwaway PostgreSQL.
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t agileflow:ci .
+      - run: scripts/smoke-test.sh agileflow:ci
+
+  # Pushes to main that pass everything above go live on Render.
+  # Needs the RENDER_DEPLOY_HOOK_URL secret and the APP_URL variable (see the README).
+  deploy:
+    needs: [backend, frontend, image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    env:
+      DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Deploy and wait until the new version is live
+        run: |
+          set -eo pipefail
+          if [ -z "$DEPLOY_HOOK" ] || [ -z "$APP_URL" ]; then
+            echo "::notice::Deploy skipped. Set the RENDER_DEPLOY_HOOK_URL secret and the APP_URL variable."
+            exit 0
+          fi
+          started="$(date +%s)"
+          # Deploy exactly the commit that was just tested.
+          curl -fsS -o /dev/null -X POST "${DEPLOY_HOOK}&ref=${GITHUB_SHA}"
+          scripts/wait-for-deploy.sh "$APP_URL" "$started" | tee result.txt
+          echo "### Deploy" >> "$GITHUB_STEP_SUMMARY"
+          cat result.txt >> "$GITHUB_STEP_SUMMARY"

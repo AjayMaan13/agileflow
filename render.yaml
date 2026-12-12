@@ -1,0 +1,43 @@
+# Render Blueprint: one web service (the API, which also serves the web app) and one
+# PostgreSQL database. See the "Deploy" section of the README for the setup steps.
+services:
+  - type: web
+    name: agileflow
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # Free instances sleep after 15 minutes without traffic, and the free database
+    # expires after 30 days. Change both plans before relying on this for real.
+    plan: free
+    # Liveness only, so a short database outage does not make Render restart the app.
+    healthCheckPath: /actuator/health/liveness
+    # Deploys are started by the GitHub Actions workflow once the tests have passed.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: agileflow-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: agileflow-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: agileflow-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: agileflow-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: agileflow-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+
+databases:
+  - name: agileflow-db
+    databaseName: agileflow
+    user: agileflow
+    plan: free
